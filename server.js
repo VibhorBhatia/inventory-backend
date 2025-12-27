@@ -6,6 +6,10 @@ app.use(cors());
 app.use(express.json());
 
 let inventory = [];
+const DEAD_STOCK_DAYS = 60;
+
+const daysBetween = (date) =>
+  Math.floor((Date.now() - new Date(date)) / (1000 * 60 * 60 * 24));
 
 // Create inventory item
 app.post("/inventory", (req, res) => {
@@ -48,6 +52,22 @@ app.post("/stock/out", (req, res) => {
   item.quantity -= req.body.quantity;
   item.lastMovedAt = new Date();
   res.json(item);
+});
+
+// Dead stock analytics
+app.get("/analytics/dead-stock", (req, res) => {
+  const deadStock = inventory.filter(
+    item => daysBetween(item.lastMovedAt) > DEAD_STOCK_DAYS
+  );
+  res.json(deadStock);
+});
+
+// Low stock analytics
+app.get("/analytics/low-stock", (req, res) => {
+  const lowStock = inventory.filter(
+    item => item.quantity < item.minThreshold
+  );
+  res.json(lowStock);
 });
 
 app.listen(4000, () => {
